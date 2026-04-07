@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { ReviewStatus, RunRecord } from "../../shared/types";
+import type { RunRecord } from "../../shared/types";
 import { api } from "../lib/api";
 import {
   formatDateTime,
@@ -9,9 +9,8 @@ import {
   formatLabel,
   outcomeLabel,
   outcomeTone,
-  reviewLabel,
-  reviewTone,
 } from "../lib/format";
+import { ReviewPanel } from "./ReviewPanel";
 
 type RunDetailsViewProps = {
   runId: string;
@@ -54,11 +53,6 @@ export function RunDetailsView({
   const [errorMessage, setErrorMessage] = useState("");
   const [showRawJson, setShowRawJson] = useState(!hideRawJsonByDefault);
   const [showUploadedFile, setShowUploadedFile] = useState(false);
-  const [reviewStatus, setReviewStatus] = useState<ReviewStatus | null>(null);
-  const [reviewRemark, setReviewRemark] = useState("");
-  const [reviewMessage, setReviewMessage] = useState("");
-  const [reviewErrorMessage, setReviewErrorMessage] = useState("");
-  const [isSavingReview, setIsSavingReview] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -91,14 +85,7 @@ export function RunDetailsView({
   useEffect(() => {
     setShowRawJson(!hideRawJsonByDefault);
     setShowUploadedFile(false);
-    setReviewMessage("");
-    setReviewErrorMessage("");
   }, [hideRawJsonByDefault, runId]);
-
-  useEffect(() => {
-    setReviewStatus(record?.summary.review.status ?? null);
-    setReviewRemark(record?.summary.review.remark ?? "");
-  }, [record?.summary.review.remark, record?.summary.review.status, runId]);
 
   async function handleRerun(): Promise<void> {
     setRerunning(true);
@@ -111,31 +98,6 @@ export function RunDetailsView({
       setErrorMessage(error instanceof Error ? error.message : "Failed to rerun this record.");
     } finally {
       setRerunning(false);
-    }
-  }
-
-  async function handleSaveReview(): Promise<void> {
-    if (!record || !reviewStatus) {
-      return;
-    }
-
-    setIsSavingReview(true);
-    setReviewMessage("");
-    setReviewErrorMessage("");
-
-    try {
-      const updatedRecord = await api.saveRunReview(record.summary.runId, {
-        status: reviewStatus,
-        remark: reviewRemark,
-      });
-      setRecord(updatedRecord);
-      setReviewMessage("Review was saved.");
-    } catch (error) {
-      setReviewErrorMessage(
-        error instanceof Error ? error.message : "Failed to save review.",
-      );
-    } finally {
-      setIsSavingReview(false);
     }
   }
 
@@ -370,72 +332,11 @@ export function RunDetailsView({
         </article>
       </section>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Review</span>
-            <h2>Evaluate this detection result</h2>
-          </div>
-          <span className={`pill pill-${reviewTone(summary.review.status)}`}>
-            {reviewLabel(summary.review.status)}
-          </span>
-        </div>
-
-        <div className="review-options">
-          {(
-            [
-              { value: "correct", label: "Correct" },
-              { value: "partially_correct", label: "Partially correct" },
-              { value: "incorrect", label: "Incorrect" },
-            ] as const
-          ).map((option) => (
-            <label
-              key={option.value}
-              className={`review-option ${reviewStatus === option.value ? "selected" : ""}`}
-            >
-              <input
-                type="radio"
-                name="review-status"
-                value={option.value}
-                checked={reviewStatus === option.value}
-                onChange={() => setReviewStatus(option.value)}
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
-        </div>
-
-        <label className="field">
-          <span>Remark</span>
-          <textarea
-            rows={4}
-            placeholder="Add an optional note about why the result is correct, partial, or incorrect."
-            value={reviewRemark}
-            onChange={(event) => setReviewRemark(event.target.value)}
-          />
-        </label>
-
-        <div className="section-actions">
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!reviewStatus || isSavingReview}
-            onClick={() => void handleSaveReview()}
-          >
-            {isSavingReview ? "Saving..." : "Save review"}
-          </button>
-          {summary.review.updatedAt ? (
-            <span className="muted-copy">
-              Last updated {formatDateTime(summary.review.updatedAt)}
-            </span>
-          ) : (
-            <span className="muted-copy">This run has not been reviewed yet.</span>
-          )}
-        </div>
-
-        {reviewMessage ? <p className="callout callout-success">{reviewMessage}</p> : null}
-        {reviewErrorMessage ? <p className="callout callout-danger">{reviewErrorMessage}</p> : null}
-      </section>
+      <ReviewPanel
+        runId={summary.runId}
+        review={summary.review}
+        onSaved={(updatedRecord) => setRecord(updatedRecord)}
+      />
 
       <section className="panel">
         <div className="section-head">

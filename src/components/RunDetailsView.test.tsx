@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunRecord } from "../../shared/types";
@@ -163,7 +163,10 @@ describe("RunDetailsView", () => {
     );
 
     await screen.findByText("Evaluate this detection result");
-    fireEvent.click(screen.getByLabelText("Incorrect"));
+    fireEvent.click(screen.getByRole("radio", { name: "Incorrect" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save review" })).toBeEnabled(),
+    );
     fireEvent.change(screen.getByLabelText("Remark"), {
       target: { value: "Wrong classification" },
     });

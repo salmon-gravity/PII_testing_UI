@@ -10,6 +10,7 @@ import {
   outcomeLabel,
   outcomeTone,
 } from "../lib/format";
+import { ReviewPanel } from "./ReviewPanel";
 
 type RunTesterProps = {
   settings: AppSettings;
@@ -390,6 +391,12 @@ export function RunTester({ settings, onOpenRun, onOpenSettings }: RunTesterProp
               )}
             </div>
           </article>
+
+          <ReviewPanel
+            runId={summary.runId}
+            review={summary.review}
+            onSaved={(updatedRecord) => setLatestRun(updatedRecord)}
+          />
         </section>
       ) : null}
     </div>
